@@ -6,10 +6,6 @@
 
 #include "GameAnalyticsUtil.h"
 
-#if PLATFORM_WINDOWS
-    #include "Windows/AllowWindowsPlatformTypes.h"
-#endif
-
 #define GA_SERVER_EVENT TEXT("server_event")
 
 FString FGameAnalyticsServerProvider::GetAnalyticsPath() const
