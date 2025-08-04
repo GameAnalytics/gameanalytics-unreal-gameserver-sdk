@@ -6,10 +6,6 @@
 
 #include "GameAnalyticsUtil.h"
 
-#if PLATFORM_WINDOWS
-    #include "Windows/AllowWindowsPlatformTypes.h"
-#endif
-
 #define GA_SERVER_EVENT TEXT("server_event")
 
 FString FGameAnalyticsServerProvider::GetAnalyticsPath() const
@@ -387,7 +383,7 @@ void FGameAnalyticsServerProvider::RecordProgress(const FString& ProgressType, c
     }
     else
     {
-        GameAnalytics->AddPlayerProgressionEvent(ActiveUserId, ProgressionStatus, progression1, progression2, progression3, bSendScore, Value);
+        GameAnalytics->AddPlayerProgressionEvent(ActiveUserId, ProgressionStatus, progression1, progression2, progression3, Value, bSendScore);
     }
 }
 

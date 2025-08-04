@@ -6,9 +6,6 @@
 
 #include "GameAnalyticsUtil.h"
 
-#if PLATFORM_WINDOWS
-    #include "Windows/AllowWindowsPlatformTypes.h"
-#endif
 
 #if PLATFORM_IOS
     #define GA_GAME_KEY_NAME    TEXT("ios_gameKey")

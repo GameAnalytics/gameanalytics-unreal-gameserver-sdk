@@ -3,6 +3,10 @@
 #include "GAEnums.h"
 #include "CoreMinimal.h"
 
+#if PLATFORM_WINDOWS
+    #include "Windows/AllowWindowsPlatformTypes.h"
+#endif
+
 static const TMap<FString, EGAProgressionStatus> kProgressionStrings =
 {
     {TEXT("start"),    EGAProgressionStatus::start},
