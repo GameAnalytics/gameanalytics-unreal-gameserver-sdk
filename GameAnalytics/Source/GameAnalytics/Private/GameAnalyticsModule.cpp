@@ -37,11 +37,7 @@ void FGameAnalyticsModule::StartupModule()
 
 void FGameAnalyticsModule::ShutdownModule()
 {
-    if (GameAnalyticsProvider.IsValid())
-    {
-        UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Destructor"));
-        StaticCastSharedPtr<FGameAnalyticsServerProvider>(GameAnalyticsProvider)->OnQuit();
-    }
+    UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Destructor"));
 }
 
 #if (ENGINE_MAJOR_VERSION >= 4 && ENGINE_MINOR_VERSION >= 13) || (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 0)
