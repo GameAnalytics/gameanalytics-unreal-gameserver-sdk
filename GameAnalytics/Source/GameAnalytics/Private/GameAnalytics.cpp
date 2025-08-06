@@ -150,9 +150,7 @@ FString FGACustomFields::ToString() const
 
 UGameAnalytics::UGameAnalytics(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
-    #if WITH_EDITOR
-        _impl.Reset(nullptr);
-    #elif PLATFORM_IOS
+    #if PLATFORM_IOS
         _impl.Reset(new gameanalytics::GAWrapperIOS);
     #elif PLATFORM_ANDROID
         _impl.Reset(new gameanalytics::GAWrapperAndroid);
