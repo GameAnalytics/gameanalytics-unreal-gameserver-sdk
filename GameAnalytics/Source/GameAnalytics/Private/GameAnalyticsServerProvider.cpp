@@ -30,6 +30,7 @@ FGameAnalyticsServerProvider::FGameAnalyticsServerProvider() :
 FGameAnalyticsServerProvider::~FGameAnalyticsServerProvider()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule ~FGameAnalyticsServerProvider"));
+    OnQuit();
 }
 
 void FGameAnalyticsServerProvider::SetDefaultEventAttributes(TArray<FAnalyticsEventAttribute>&& Attributes)
@@ -55,7 +56,8 @@ FAnalyticsEventAttribute FGameAnalyticsServerProvider::GetDefaultEventAttribute(
 
 void FGameAnalyticsServerProvider::OnQuit()
 {
-    GameAnalytics->OnQuit();
+    if(IsValid(GameAnalytics))
+        GameAnalytics->OnQuit();
 }
 
 bool FGameAnalyticsServerProvider::StartSession(const TArray<FAnalyticsEventAttribute>& Attributes)
