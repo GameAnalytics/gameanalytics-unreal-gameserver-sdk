@@ -30,7 +30,7 @@ Retrieve the `UGameAnalyticsServer` instance, this object will provide all GameA
 ```c++
 // get the GameAnalytics object instance
 FGameAnalyticsModule& Module = FGameAnalyticsModule::Get();
-GaServer = Module.GameAnalytics;
+GAServer = Module.GameAnalytics;
 
 // configure the SDK
 GAServer->SetEnabledInfoLog(true);
