@@ -8,7 +8,7 @@ GameAnalytics Unreal SDK with support for server authoritative games.
 - Linux
 
 ### Installation
-Add the `GameAnalytics` folder to your `Plugins` directort.
+Add the `GameAnalytics` folder to your `Plugins` directory.
 
 For the underlying implementation see branch: [GameAnalytics C++ SDK](https://github.com/GameAnalytics/gameanalytics-sdk-cpp/tree/server-side-support)
 
@@ -21,26 +21,23 @@ For the underlying implementation see branch: [GameAnalytics C++ SDK](https://gi
 Include the GameAnalytics header
 
 ```c++
+#include "GameAnalyticsModule.h"
 #include "GameAnalyticsServer.h"
 ```
 
-Create a `UGameAnalyticsServer` instance, this object will provide all GameAnalytics related functionality.
+Retrieve the `UGameAnalyticsServer` instance, this object will provide all GameAnalytics related functionality. You can configure your GameAnalytics SDK instance before initialization, this is done in the same manner as the default GameAnalytics SDK.
 
 ```c++
-UGameAnalyticsServer* GAServer = NewObject<UGameAnalyticsServer>();
-```
+// get the GameAnalytics object instance
+FGameAnalyticsModule& Module = FGameAnalyticsModule::Get();
+GaServer = Module.GameAnalytics;
 
-Configure your GameAnalytics SDK before initialization, this is done in the same manner as the default GameAnalytics SDK.
-
-```c++
+// configure the SDK
 GAServer->SetEnabledInfoLog(true);
 GAServer->SetEnabledVerboseLog(true);
 GAServer->ConfigureAvailableResourceCurrencies({TEXT("gold"), TEXT("diamonds"), TEXT("enriched_uranium")});
-```
 
-After configuration you will have to initialize the server SDK before being able to send events.
-
-```
+// initialize the SDK
 GAServer->InitializeServer(GAME_KEY, SECRET_KEY, TEXT("my_server_id"), TEXT("1.0.0"), TEXT("my_external_server_id"));
 ```
 
@@ -124,9 +121,6 @@ FGameAnalyticsModule& module = FGameAnalyticsModule::Get();
 
 FAnalyticsProviderConfigurationDelegate delegate;
 IAnalyticsProvider* AnalyticsProvider = module.CreateAnalyticsProvider(delegate);
-
-// retrieve the underlying object -> required for registering users
-UGameAnalyticsServer* GaServer = module.GetGameAnalytics();
 ```
 
 For managing players use `FGameAnalyticsModule::GetGameAnalytics()` and use the same method as described above for the GameAnalytics object. `IAnalyticsProvider` interface does not provide any appropiate functions to handle players.
