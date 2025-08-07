@@ -23,6 +23,11 @@ FGameAnalyticsModule::FGameAnalyticsProjectSettings::PlatformInfo FGameAnalytics
     #endif
 }
 
+UGameAnalyticsServer* FGameAnalyticsModule::GetInstance()
+{
+    return GameAnalytics;
+}
+
 void FGameAnalyticsModule::StartupModule()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Constructor"));
