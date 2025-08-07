@@ -39,7 +39,7 @@ public:
         return FModuleManager::LoadModuleChecked< FGameAnalyticsModule >( "GameAnalytics" );
     }
 
-    UGameAnalyticsServer* GetGameAnalytics();
+    UGameAnalyticsServer* GameAnalytics{nullptr};
 
     //--------------------------------------------------------------------------
     // provider factory functions

@@ -79,6 +79,8 @@ protected:
 
 public:
 
+    virtual void BeginDestroy() override;
+
     UFUNCTION(BlueprintCallable, Category = "GameAnalytics")
     void ConfigureAvailableCustomDimensions01(const TArray<FString>& List);
 

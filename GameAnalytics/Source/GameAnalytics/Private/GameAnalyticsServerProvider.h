@@ -34,7 +34,7 @@ public:
     /** handles GA */
     UGameAnalyticsServer* GameAnalytics{nullptr};
 
-    FGameAnalyticsServerProvider();
+    FGameAnalyticsServerProvider(UGameAnalyticsServer* GameAnalytics);
     virtual ~FGameAnalyticsServerProvider();
 
     virtual bool StartSession(const TArray<FAnalyticsEventAttribute>& Attributes) override;

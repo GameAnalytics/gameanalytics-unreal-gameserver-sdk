@@ -52,12 +52,19 @@ FGameAnalyticsProvider::FGameAnalyticsProvider() :
     Age(0)
 {
     AnalyticsFilePath = GetAnalyticsPath() + TEXT("Analytics/");
-    GameAnalytics = NewObject<UGameAnalytics>();
+
+    GameAnalytics = NewObject<UGameAnalytics>(GetTransientPackage(), "GameAnalytics", RF_Standalone);
+    GameAnalytics->AddToRoot();
 }
 
 FGameAnalyticsProvider::~FGameAnalyticsProvider()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule ~FGameAnalyticsProvider"));
+    
+    if (IsValid(GameAnalytics))
+    {
+        GameAnalytics->RemoveFromRoot();
+    }
 }
 
 void FGameAnalyticsProvider::SetDefaultEventAttributes(TArray<FAnalyticsEventAttribute>&& Attributes)
@@ -83,7 +90,8 @@ FAnalyticsEventAttribute FGameAnalyticsProvider::GetDefaultEventAttribute(int At
 
 void FGameAnalyticsProvider::OnQuit()
 {
-    GameAnalytics->OnQuit();
+    if(IsValid(GameAnalytics))
+        GameAnalytics->OnQuit();
 }
 
 bool FGameAnalyticsProvider::StartSession(const TArray<FAnalyticsEventAttribute>& Attributes)
