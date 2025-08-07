@@ -46,7 +46,6 @@ void FGameAnalyticsModule::ShutdownModule()
     }
     
     GameAnalytics = nullptr;
-    UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Destructor #2"));
 }
 
 #if (ENGINE_MAJOR_VERSION >= 4 && ENGINE_MINOR_VERSION >= 13) || (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 0)
