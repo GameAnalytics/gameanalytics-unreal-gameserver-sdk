@@ -20,17 +20,16 @@ FString FGameAnalyticsServerProvider::GetAnalyticsPath() const
 thread_local FString FGameAnalyticsServerProvider::ActiveUserId;
 
 // Provider
-FGameAnalyticsServerProvider::FGameAnalyticsServerProvider() :
-    bWasInitialized(false)
+FGameAnalyticsServerProvider::FGameAnalyticsServerProvider(UGameAnalyticsServer* GameAnalytics) :
+    bWasInitialized(false),
+    GameAnalytics(GameAnalytics)
 {
     AnalyticsFilePath = GetAnalyticsPath() + TEXT("Analytics/");
-    GameAnalytics = NewObject<UGameAnalyticsServer>();
 }
 
 FGameAnalyticsServerProvider::~FGameAnalyticsServerProvider()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule ~FGameAnalyticsServerProvider"));
-    OnQuit();
 }
 
 void FGameAnalyticsServerProvider::SetDefaultEventAttributes(TArray<FAnalyticsEventAttribute>&& Attributes)
@@ -56,8 +55,8 @@ FAnalyticsEventAttribute FGameAnalyticsServerProvider::GetDefaultEventAttribute(
 
 void FGameAnalyticsServerProvider::OnQuit()
 {
-    if(IsValid(GameAnalytics))
-        GameAnalytics->OnQuit();
+    UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule OnQuit"));
+     GameAnalytics->OnQuit();
 }
 
 bool FGameAnalyticsServerProvider::StartSession(const TArray<FAnalyticsEventAttribute>& Attributes)

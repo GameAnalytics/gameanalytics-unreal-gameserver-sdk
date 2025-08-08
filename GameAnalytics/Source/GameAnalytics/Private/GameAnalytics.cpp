@@ -157,6 +157,14 @@ UGameAnalytics::UGameAnalytics(const FObjectInitializer& ObjectInitializer) : Su
     #elif GA_USE_CPP_SDK
         _impl.Reset(new gameanalytics::GAWrapperCpp);
     #endif
+
+    AddToRoot();
+}
+
+void UGameAnalytics::BeginDestroy()
+{
+    Super::BeginDestroy();
+    OnQuit();
 }
 
 void UGameAnalytics::ConfigureAvailableCustomDimensions01(const TArray<FString>& list)

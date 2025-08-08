@@ -6,12 +6,6 @@
 
 IMPLEMENT_MODULE( FGameAnalyticsModule, GameAnalytics )
 
-UGameAnalyticsServer* FGameAnalyticsModule::GetGameAnalytics()
-{
-    FGameAnalyticsServerProvider* provider = reinterpret_cast<FGameAnalyticsServerProvider*>(GameAnalyticsProvider.Get());
-    return provider ? provider->GameAnalytics : nullptr;
-}
-
 FGameAnalyticsModule::FGameAnalyticsProjectSettings::PlatformInfo FGameAnalyticsModule::FGameAnalyticsProjectSettings::GetActivePlatform() const
 {
     #if PLATFORM_IOS
@@ -29,15 +23,34 @@ FGameAnalyticsModule::FGameAnalyticsProjectSettings::PlatformInfo FGameAnalytics
     #endif
 }
 
+UGameAnalyticsServer* FGameAnalyticsModule::GetInstance()
+{
+    return GameAnalytics;
+}
+
 void FGameAnalyticsModule::StartupModule()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Constructor"));
-    GameAnalyticsProvider = MakeShareable(new FGameAnalyticsServerProvider());
+
+    GameAnalytics = NewObject<UGameAnalyticsServer>(GetTransientPackage(), UGameAnalyticsServer::StaticClass(), "GameAnalytics", EObjectFlags::RF_Standalone);
+    GameAnalytics->AddToRoot();
+
+    GameAnalyticsProvider = MakeShareable(new FGameAnalyticsServerProvider(GameAnalytics));
 }
 
 void FGameAnalyticsModule::ShutdownModule()
 {
     UE_LOG(LogGameAnalytics, Display, TEXT("FGameAnalyticsModule Destructor"));
+
+    if (!GExitPurge)
+    {
+        if (IsValid(GameAnalytics))
+        {
+            GameAnalytics->RemoveFromRoot();
+        }
+    }
+    
+    GameAnalytics = nullptr;
 }
 
 #if (ENGINE_MAJOR_VERSION >= 4 && ENGINE_MINOR_VERSION >= 13) || (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 0)

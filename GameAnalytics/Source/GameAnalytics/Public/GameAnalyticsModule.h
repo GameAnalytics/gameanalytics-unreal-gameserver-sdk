@@ -21,6 +21,9 @@ class UGameAnalyticsServer;
 class GAMEANALYTICS_API FGameAnalyticsModule :
     public IAnalyticsProviderModule
 {
+    /** Server Object */
+    UGameAnalyticsServer* GameAnalytics{nullptr};
+
     /** Singleton for analytics */
     TSharedPtr<IAnalyticsProvider> GameAnalyticsProvider;
 
@@ -39,8 +42,6 @@ public:
         return FModuleManager::LoadModuleChecked< FGameAnalyticsModule >( "GameAnalytics" );
     }
 
-    UGameAnalyticsServer* GetGameAnalytics();
-
     //--------------------------------------------------------------------------
     // provider factory functions
     //--------------------------------------------------------------------------
@@ -50,6 +51,10 @@ public:
      * Creates the analytics provider given a configuration delegate.
      * The keys required exactly match the field names in the Config object.
      */
+
+    /** returns the GameAnalytics Instance */
+    UGameAnalyticsServer* GetInstance();
+    
 #if (ENGINE_MAJOR_VERSION >= 4 && ENGINE_MINOR_VERSION >= 13) || (ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 0)
     using Delegate = FAnalyticsProviderConfigurationDelegate;
 #else
