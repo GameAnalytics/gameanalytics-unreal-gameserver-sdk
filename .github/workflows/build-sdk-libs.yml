@@ -1,0 +1,114 @@
+name: Build SDK libraries
+
+# Builds the static GameAnalytics C++ SDK libraries the plugin links against (Mac universal,
+# Linux clang/libc++, Win64 MSVC 2022 /MD) from a ref of the C++ SDK and collects them,
+# together with the public headers, in the plugin's folder layout. Download the
+# "ga-sdk-cpp-for-unreal" artifact and copy it over the GameAnalytics plugin folder.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cpp_sdk_ref:
+        description: 'gameanalytics-sdk-cpp ref to build'
+        required: true
+        default: 'server-side-support'
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            lib_dir: Mac
+          - os: ubuntu-latest
+            lib_dir: Linux-clang
+          - os: windows-2022
+            lib_dir: Win64
+
+    steps:
+      - name: Checkout C++ SDK
+        uses: actions/checkout@v6
+        with:
+          repository: GameAnalytics/gameanalytics-sdk-cpp
+          ref: ${{ inputs.cpp_sdk_ref }}
+          submodules: true
+          path: sdk
+
+      - name: Install libc++ (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libc++-dev libc++abi-dev
+
+      - name: Install vcpkg (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+          "$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$HOME/vcpkg" >> "$GITHUB_ENV"
+
+      - name: Install vcpkg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$env:USERPROFILE\vcpkg"
+          & "$env:USERPROFILE\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          echo "VCPKG_ROOT=$env:USERPROFILE\vcpkg" >> $env:GITHUB_ENV
+
+      - name: Build (macOS, universal)
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: sdk
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=arm64-osx -DPLATFORM:STRING=osx \
+            "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DCMAKE_BUILD_TYPE=Release -DGA_BUILD_SAMPLE=OFF
+          cmake --build build --target GameAnalytics --config Release
+          lipo -info build/Release/libGameAnalytics.a
+
+      - name: Build (Linux, clang + libc++)
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: sdk
+        run: python3 setup.py --platform linux_x64 --compiler clang --cfg Release --build
+
+      - name: Build (Windows, MSVC 2022)
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: sdk
+        run: python setup.py --platform win64 --cfg Release --build
+
+      - name: Collect
+        shell: bash
+        run: |
+          out="plugin/GameAnalytics/Source"
+          mkdir -p "$out/ThirdParty/GA-SDK-CPP/lib/${{ matrix.lib_dir }}" "$out/GameAnalytics/GA-SDK-CPP"
+          cp sdk/build/Release/*GameAnalytics.* "$out/ThirdParty/GA-SDK-CPP/lib/${{ matrix.lib_dir }}/"
+          cp -R sdk/include/GameAnalytics "$out/GameAnalytics/GA-SDK-CPP/"
+          find plugin -type f
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ga-sdk-cpp-for-unreal-${{ matrix.lib_dir }}
+          path: plugin
+          retention-days: 14
+
+  collect:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ga-sdk-cpp-for-unreal-*
+          path: plugin
+          merge-multiple: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ga-sdk-cpp-for-unreal
+          path: plugin
+          retention-days: 14

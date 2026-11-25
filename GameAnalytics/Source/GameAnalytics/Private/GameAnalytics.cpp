@@ -7,7 +7,7 @@
 
 #include "GameAnalyticsPerformance.h"
 
-#define GA_VERSION TEXT("5.5.0")
+#define GA_VERSION TEXT("5.6.0")
 
 #if PLATFORM_MAC || PLATFORM_WINDOWS || PLATFORM_LINUX
     #define GA_USE_CPP_SDK 1
@@ -316,17 +316,22 @@ void UGameAnalytics::ConfigureGameEngineVersion(FString const& gameEngineVersion
     }
 }
 
+void UGameAnalytics::ConfigureEngineVersions()
+{
+    // Configure engine version
+    FString EngineVersionString = FString::Printf(TEXT("unreal %d.%d.%d"), FEngineVersion::Current().GetMajor(), FEngineVersion::Current().GetMinor(), FEngineVersion::Current().GetPatch());
+    ConfigureGameEngineVersion(EngineVersionString);
+
+    // Configure sdk version
+    FString SdkVersionString = FString::Printf(TEXT("unreal %s"), GA_VERSION);
+    ConfigureSdkGameEngineVersion(SdkVersionString);
+}
+
 void UGameAnalytics::Initialize(FString const& gameKey, FString const& gameSecret)
 {
     if(_impl)
     {
-        // Configure engine version
-        FString EngineVersionString = FString::Printf(TEXT("unreal %d.%d.%d"), FEngineVersion::Current().GetMajor(), FEngineVersion::Current().GetMinor(), FEngineVersion::Current().GetPatch());
-        ConfigureGameEngineVersion(EngineVersionString);
-    
-        // Configure sdk version
-        FString SdkVersionString = FString::Printf(TEXT("unreal %s"), GA_VERSION);
-        ConfigureSdkGameEngineVersion(SdkVersionString);
+        ConfigureEngineVersions();
 
         _impl->Initialize(ToStdString(gameKey), ToStdString(gameSecret));
     }

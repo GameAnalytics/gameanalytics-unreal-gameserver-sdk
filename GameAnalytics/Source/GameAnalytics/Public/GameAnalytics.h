@@ -77,6 +77,9 @@ protected:
     // optional performance tracker
     UGameAnalyticsPerformance* _performanceTracker = nullptr;
 
+    // reports the engine and plugin versions to the SDK; called right before initialize
+    void ConfigureEngineVersions();
+
 public:
 
     virtual void BeginDestroy() override;

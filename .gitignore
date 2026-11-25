@@ -18,3 +18,4 @@ DerivedData/
 */GA_SDK_UNREAL_DEVCodeLitePreProcessor.txt
 Makefile
 /GameAnalytics/Binaries
+.DS_Store
