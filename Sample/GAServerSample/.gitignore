@@ -1,0 +1,11 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Plugins/
+.vscode/
+.idea/
+*.xcworkspace
+*.sln
+*.code-workspace
+Build/

@@ -1,0 +1,17 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Sample dedicated server using the GameAnalytics server plugin",
+	"Modules": [
+		{
+			"Name": "GAServerSample",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [ "Engine" ]
+		}
+	],
+	"Plugins": [
+		{ "Name": "GameAnalytics", "Enabled": true }
+	]
+}

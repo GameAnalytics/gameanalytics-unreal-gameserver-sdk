@@ -14,6 +14,7 @@ Synced with the `server-side-support` branch of the C++ SDK (1b27818).
 - `AddPlayer(UserId, ExtUserId)` takes the external id; `AddServerProgressionEvent` takes `SendScore`.
 - `setNumPlayersHint` and `setPlayerCallbacks` may be called before `InitializeServer`.
 - `Build SDK libraries` workflow that rebuilds the embedded static libraries from a C++ SDK ref.
+- `Sample/GAServerSample`: dedicated-server style sample project with console commands for every server call.
 
 ### Changed
 

@@ -238,6 +238,10 @@ AnalyticsProvider->SetUserID(TEXT(""));
 AnalyticsProvider->RecordError(TEXT("server error message"));
 ```
 
+## Sample
+
+[Sample/](Sample/) holds a small Unreal 5.8 project wired the way a dedicated server would use the plugin: a game instance subsystem that initializes the server and runs player sessions from `PostLogin` to `Logout`, plus `ga.server.*` console commands to exercise every call without clients. See [Sample/README.md](Sample/README.md).
+
 ## Updating the C++ SDK
 
 The plugin embeds the public headers of the C++ SDK under `GameAnalytics/Source/GameAnalytics/GA-SDK-CPP/GameAnalytics/` and prebuilt static libraries under `GameAnalytics/Source/ThirdParty/GA-SDK-CPP/lib/`. Both come from the `server-side-support` branch of the C++ SDK.
