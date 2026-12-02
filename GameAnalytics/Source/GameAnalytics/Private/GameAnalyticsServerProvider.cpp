@@ -195,19 +195,22 @@ void FGameAnalyticsServerProvider::FlushEvents()
 
 void FGameAnalyticsServerProvider::SetUserID(const FString& InUserID)
 {
-    if(!InUserID.IsEmpty())
+    if(InUserID.IsEmpty() || InUserID == GameAnalytics->GetUserId())
     {
-        if(GameAnalytics->IsExistingPlayer(InUserID))
-        {
-            ActiveUserId = InUserID;
-        }
-        else if(InUserID != GameAnalytics->GetUserId())
-        {
-            UE_LOG(LogGameAnalytics, Warning, TEXT("Invalid user id: %s"), *InUserID);
-        }
+        // the server itself: subsequent events are server events
+        ActiveUserId = TEXT("");
+        return;
     }
 
-    ActiveUserId = TEXT("");
+    if(GameAnalytics->IsExistingPlayer(InUserID))
+    {
+        ActiveUserId = InUserID;
+    }
+    else
+    {
+        UE_LOG(LogGameAnalytics, Warning, TEXT("Invalid user id: %s"), *InUserID);
+        ActiveUserId = TEXT("");
+    }
 }
 
 FString FGameAnalyticsServerProvider::GetUserID() const
@@ -366,6 +369,7 @@ void FGameAnalyticsServerProvider::RecordProgress(const FString& ProgressType, c
             if(V.IsNumeric())
             {
                 Value = FCString::Atod(*V);
+                bSendScore = true;
             }
         }
         else if(Attr.GetName() == GA_SERVER_EVENT)
@@ -380,7 +384,7 @@ void FGameAnalyticsServerProvider::RecordProgress(const FString& ProgressType, c
 
     if(ActiveUserId.IsEmpty() || bIsServerEvent)
     {
-        GameAnalytics->AddProgressionEventWithScore(ProgressionStatus, Value, progression1, progression2, progression3);
+        GameAnalytics->AddServerProgressionEvent(ProgressionStatus, progression1, progression2, progression3, Value, bSendScore);
     }
     else
     {

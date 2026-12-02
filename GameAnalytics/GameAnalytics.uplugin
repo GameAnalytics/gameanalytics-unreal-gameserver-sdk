@@ -2,8 +2,8 @@
     "FileVersion" : 3,
 
     "FriendlyName" : "GameAnalytics",
-    "Version" : 1,
-    "VersionName" : "5.5.0",
+    "Version" : 2,
+    "VersionName" : "5.6.0",
     "CreatedBy" : "GameAnalytics",
     "CreatedByURL" : "http://gameanalytics.com",
     "MarketplaceURL" : "com.epicgames.launcher://ue/marketplace/content/d070c3fab7b74c08bab3a89c9cbf4490",

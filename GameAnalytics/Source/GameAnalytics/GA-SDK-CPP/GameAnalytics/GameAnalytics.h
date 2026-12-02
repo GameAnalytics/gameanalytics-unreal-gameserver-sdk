@@ -6,9 +6,11 @@
 #pragma once
 
 #include "GameAnalytics/GATypes.h"
+#include "GameAnalytics/GAHttpClient.h"
 
 namespace gameanalytics
 {
+
     class GameAnalytics
     {
      public:
@@ -61,6 +63,14 @@ namespace gameanalytics
         
          static void configureExternalUserId(std::string const& extId);
 
+         // Set a custom HTTP implementation. Must be called before initialize().
+         // If not called, the default cURL implementation is used.
+         template<typename T, typename ...args_t>
+         static void configureHttpClient(args_t&&... args)
+         {
+            return setHttpClient(std::make_unique<T>(std::forward<args_t>(args)...));
+         }
+
          // initialize - starting SDK (need configuration before starting)
          static void initialize(std::string const& gameKey, std::string const& gameSecret);
 
@@ -101,11 +111,6 @@ namespace gameanalytics
 
          static void startSession();
          static void endSession();
-
-        /*
-         template<typename T>
-         static T getRemoteConfigsValue(std::string const& key, T const& defaultValue);
-         */
         
          static std::string getRemoteConfigsValueAsString(std::string const& key, std::string const& defaultValue = "");
          static int64_t     getRemoteConfigsValueAsInt(std::string const& key, int64_t defaultValue = 0);
@@ -128,6 +133,7 @@ namespace gameanalytics
 
          static int64_t getElapsedSessionTime();
          static int64_t getElapsedTimeFromAllSessions();
+         static int64_t getElapsedTimeForPreviousSession();
 
          // game state changes
          // will affect how session is started / ended
@@ -137,12 +143,15 @@ namespace gameanalytics
 
          static bool isThreadEnding();
 
-     private:
-         static bool _endThread;
+     protected:
 
-        static bool isSdkReady(bool needsInitialized);
-        static bool isSdkReady(bool needsInitialized, bool warn);
-        static bool isSdkReady(bool needsInitialized, bool warn, std::string const& message);
+        static bool isSdkReady(bool needsInitialized, bool warn = true, std::string const& message = "");
+
+     private:
+
+        static void setHttpClient(std::unique_ptr<GAHttpClient>&& httpClient);
+
+        static bool _endThread;
     };
 
 } // namespace gameanalytics
