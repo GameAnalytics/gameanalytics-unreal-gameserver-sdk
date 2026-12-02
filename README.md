@@ -1,14 +1,36 @@
 # GameAnalytics Unreal SDK - Server
 
-GameAnalytics Unreal SDK with support for server authoritative games.
+GameAnalytics Unreal SDK with support for server authoritative games. A dedicated server registers its players once, runs a GameAnalytics session per player from login to logout, sends events on their behalf and reads each player's remote configs and A/B test assignment.
+
+Current version: 5.6.0 (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### Supported Platforms
 - Windows 64
-- MacOS
+- MacOS (universal x86_64 + arm64, macOS 13 or later)
 - Linux
 
+The plugin descriptor also lists Android and iOS for the client code it shares with the regular GameAnalytics plugin, but `GameAnalyticsServer.h` only compiles on the three desktop platforms above.
+
+### Requirements
+- Unreal Engine 5 (the sample project uses 5.8).
+- The prebuilt C++ SDK libraries link against the engine's own OpenSSL, libcurl, nghttp2 and zlib modules; nothing else has to be installed.
+- Windows libraries are built with the MSVC 2022 toolset and the dynamic runtime, Linux with clang and libc++, matching what Unreal links against.
+
 ### Installation
-Add the `GameAnalytics` folder to your `Plugins` directory.
+1. Add the `GameAnalytics` folder to your project's `Plugins` directory.
+2. Enable the plugin in your `.uproject` (or from the Plugins window):
+
+   ```json
+   "Plugins": [ { "Name": "GameAnalytics", "Enabled": true } ]
+   ```
+
+3. Add `GameAnalytics` to your module's dependencies in `*.Build.cs`:
+
+   ```csharp
+   PrivateDependencyModuleNames.AddRange(new string[] { "GameAnalytics", "Analytics" });
+   ```
+
+Game keys can be passed to `InitializeServer` directly, as shown below, or entered under *Project Settings > Plugins > GameAnalytics* where the `IAnalyticsProvider` path picks them up for the current platform together with the configured custom dimensions and resource currencies.
 
 For the underlying implementation see branch: [GameAnalytics C++ SDK](https://github.com/GameAnalytics/gameanalytics-sdk-cpp/tree/server-side-support)
 
@@ -40,11 +62,14 @@ GAServer->ConfigureAvailableResourceCurrencies({TEXT("gold"), TEXT("diamonds"), 
 // optional: keep at most 100k players and drop players not seen for 30 days (0 = unlimited)
 GAServer->SetPlayerRetention(30, 100000);
 
+// optional: reserve room for the expected number of players (only honored before InitializeServer)
+GAServer->setNumPlayersHint(5000);
+
 // initialize the SDK; this also restores the players stored by previous runs
 GAServer->InitializeServer(GAME_KEY, SECRET_KEY, TEXT("my_server_id"), TEXT("1.0.0"), TEXT("my_external_server_id"));
 ```
 
-`InitializeServer` must be used instead of `Initialize`: it creates the server instance and loads the stored players once the SDK's database is open.
+`InitializeServer` must be used instead of `Initialize`: it creates the server instance and loads the stored players once the SDK's database is open. It returns `false` if the server was already initialized. The instance is owned by the module and lives until the module shuts down.
 
 #### Managing Players
 
@@ -70,7 +95,9 @@ p.customFields.setValue<bool>("is_premium_user", true);
 GAServer->addPlayer(std::move(p));
 ```
 
-Players are handed out as `gameanalytics::PlayerPtr` (a `std::shared_ptr`). `getPlayer` and `findPlayer` return `nullptr` for unknown ids; the pointer stays valid after the player was removed or evicted, and `isRemoved()` tells you it is no longer registered.
+`addPlayer` / `AddPlayer` return `false` when the id is already registered or the server is not initialized. `IsExistingPlayer` tells you whether an id is known.
+
+Players are handed out as `gameanalytics::PlayerPtr` (a `std::shared_ptr`). `getPlayer` and `findPlayer` return `nullptr` for unknown ids and never throw; the pointer stays valid after the player was removed or evicted, and `isRemoved()` tells you it is no longer registered.
 
 ```c++
 gameanalytics::PlayerPtr Player = GAServer->getPlayer(TEXT("my_player_id"));
@@ -81,9 +108,22 @@ if(Player)
     // fields changed directly are written to the store by savePlayer
     GAServer->savePlayer(TEXT("my_player_id"));
 }
+
+// or write every registered player at once, e.g. before a controlled shutdown
+GAServer->SaveAllPlayers();
 ```
 
-From Blueprints use `AddPlayer`, `SetPlayerCountryCode`, `SetPlayerPlatform`, `SetPlayerCustomDimension01..03`, `SetPlayerCustomFields` and the other `GameAnalyticsServer|Player` functions; these save the player for you.
+From Blueprints use `AddPlayer`, `SetPlayerCountryCode`, `SetPlayerPlatform`, `SetPlayerDevice`, `SetPlayerHardware`, `SetPlayerConnectionType`, `SetPlayerCustomDimension01..03` and `SetPlayerCustomFields` (merges into the player's existing fields); these save the player for you.
+
+Player information is available from both C++ and Blueprints:
+
+| Function | Returns |
+|---|---|
+| `IsPlayerActive(UserId)` | `true` while the player has a running session |
+| `GetPlayerSessionCount(UserId)` | number of sessions the player has had |
+| `GetPlayerTotalPlaytime(UserId)` | total playtime in seconds, excluding the running session |
+| `GetPlayerLastSeen(UserId)` | unix time (seconds) the player last started or ended a session |
+| `GetPlayerCount()` | number of players registered on this server |
 
 Players can be added or removed at any time, including before and after SDK initialization. A player with a running session is refused by `RemovePlayer` unless you ask for the session to be ended first:
 
@@ -92,7 +132,7 @@ GAServer->RemovePlayer(TEXT("my_player_id"));          // false while the player
 GAServer->RemovePlayer(TEXT("my_player_id"), true);    // ends the session, then removes the player
 ```
 
-Retention: `SetPlayerRetention(MaxInactiveDays, MaxStoredPlayers)` evicts players without a running session that were last seen too long ago or that exceed the cap (least recently seen first). It is applied on initialization and when players are added; `EvictPlayersInactiveSince(Days)` runs an eviction on demand. Call `SetPlayerRetention` before `InitializeServer` so the stored table is trimmed before it is loaded.
+Retention: `SetPlayerRetention(MaxInactiveDays, MaxStoredPlayers)` evicts players without a running session that were last seen too long ago or that exceed the cap (least recently seen first). It is applied on initialization and when players are added; `EvictPlayersInactiveSince(Days)` runs an eviction on demand and returns how many players were removed. Call `SetPlayerRetention` before `InitializeServer` so the stored table is trimmed before it is loaded.
 
 The SDK can also serialize and deserialize players if you keep them elsewhere:
 
@@ -123,7 +163,7 @@ GAServer->setPlayerCallbacks(std::make_shared<FMyCallbacks>());
 
 #### Sending Events
 
-GameAnalytics provides functions for sending both server events and player based events.
+GameAnalytics provides functions for sending both server events and player based events. Design, business, resource, error and progression events exist in both flavours.
 
 ##### Server Events
 
@@ -147,6 +187,10 @@ GAServer->StartPlayerSession(UserId);
 // events for a particular user can only be sent while the user has a session active
 GAServer->AddPlayerDesignEvent(UserId, TEXT("victory"), 100.0);
 
+// the native overloads take the player pointer and skip the lookup
+gameanalytics::PlayerPtr Player = GAServer->getPlayer(UserId);
+GAServer->addPlayerBusinessEvent(Player, TEXT("USD"), 499, TEXT("skin"), TEXT("gold_helmet"), TEXT("shop"));
+
 // end the session for the player
 GAServer->EndPlayerSession(UserId);
 ```
@@ -158,10 +202,12 @@ Every player session start makes an init call for that player, so each player ha
 ```c++
 if(GAServer->IsPlayerRemoteConfigsReady(UserId))
 {
-    FString Mode   = GAServer->GetPlayerRemoteConfigsValueAsString(UserId, TEXT("game_mode"), TEXT("classic"));
-    int64   Limit  = GAServer->GetPlayerRemoteConfigsValueAsInt(UserId, TEXT("daily_limit"), 10);
-    bool    Flag   = GAServer->GetPlayerRemoteConfigsValueAsBool(UserId, TEXT("new_shop"));
-    FString AbId   = GAServer->GetPlayerABTestingId(UserId);
+    FString Mode    = GAServer->GetPlayerRemoteConfigsValueAsString(UserId, TEXT("game_mode"), TEXT("classic"));
+    int64   Limit   = GAServer->GetPlayerRemoteConfigsValueAsInt(UserId, TEXT("daily_limit"), 10);
+    float   Rate    = GAServer->GetPlayerRemoteConfigsValueAsFloat(UserId, TEXT("drop_rate"), 0.1f);
+    bool    Flag    = GAServer->GetPlayerRemoteConfigsValueAsBool(UserId, TEXT("new_shop"));
+    FString AbId    = GAServer->GetPlayerABTestingId(UserId);
+    FString Variant = GAServer->GetPlayerABTestingVariantId(UserId);
 
     // structured values: nullptr unless the config holds valid json
     TSharedPtr<FJsonValue> Loot = GAServer->getPlayerRemoteConfigsValueAsJSON(UserId, TEXT("loot_table"));
@@ -200,6 +246,8 @@ AnalyticsProvider->StartSession(
 );
 ```
 
+Calling `StartSession` without attributes uses the game key and secret key from the project settings for the current platform. `EndSession` and `FlushEvents` are no-ops for the server provider.
+
 #### Player Events
 
 To set the active player for all subsequent events sent use:
@@ -208,7 +256,7 @@ To set the active player for all subsequent events sent use:
 AnalyticsProvider->SetUserID(TEXT("my_player_id"));
 ```
 
-This will set a thread local user state with the given user id; the id must belong to a registered player.
+The id must belong to a registered player; an unknown id logs a warning and leaves the provider in server mode.
 
 ```c++
 // start session for the current player
@@ -220,6 +268,18 @@ AnalyticsProvider->RecordEvent(TEXT("kill:headshot"), MakeAnalyticsEventAttribut
 // end session for the current user
 AnalyticsProvider->RecordEvent(TEXT("session_end"));
 ```
+
+The provider maps the `IAnalyticsProvider` calls to GameAnalytics events as follows; every call goes to the active player, or to the server when no player is active.
+
+| IAnalyticsProvider call | GameAnalytics event | Attributes read |
+|---|---|---|
+| `RecordEvent(Name, ...)` | design event | `value` (number) |
+| `RecordError(Message, ...)` | error event | `severity`: `debug`, `info`, `warning`, `error` (default) or `critical` |
+| `RecordProgress(Type, Hierarchy, ...)` | progression event; `Type` is `start`, `complete` or `fail`, the hierarchy holds up to three levels | `value` (score, sent only when present) |
+| `RecordItemPurchase(ItemId, Quantity, Attrs)` | resource event | `flowType` (`sink` or `source`), `currency`, `itemType` |
+| `RecordCurrencyPurchase(Currency, Amount, Attrs)` | business event | `itemType`, `itemId`, `cartType` |
+
+The overloads of `RecordItemPurchase` and `RecordCurrencyPurchase` without an attribute array are not supported and only log a message.
 
 #### Server Events
 
@@ -242,11 +302,15 @@ AnalyticsProvider->RecordError(TEXT("server error message"));
 
 [Sample/](Sample/) holds a small Unreal 5.8 project wired the way a dedicated server would use the plugin: a game instance subsystem that initializes the server and runs player sessions from `PostLogin` to `Logout`, plus `ga.server.*` console commands to exercise every call without clients. See [Sample/README.md](Sample/README.md).
 
+## Logging
+
+The SDK logs under the `LogGameAnalytics` category. `SetEnabledInfoLog` and `SetEnabledVerboseLog` control how much the underlying C++ SDK reports.
+
 ## Updating the C++ SDK
 
 The plugin embeds the public headers of the C++ SDK under `GameAnalytics/Source/GameAnalytics/GA-SDK-CPP/GameAnalytics/` and prebuilt static libraries under `GameAnalytics/Source/ThirdParty/GA-SDK-CPP/lib/`. Both come from the `server-side-support` branch of the C++ SDK.
 
-The `Build SDK libraries` GitHub workflow builds the three libraries and collects the headers from a given C++ SDK ref; download its artifact and copy the files over the plugin. To build the macOS library locally from a checkout of the C++ SDK:
+The `Build SDK libraries` GitHub workflow builds the three libraries and collects the headers from a given C++ SDK ref; download its `ga-sdk-cpp-for-unreal` artifact and copy the files over the plugin. To build the macOS library locally from a checkout of the C++ SDK:
 
 ```sh
 cmake -S gameanalytics-sdk-cpp -B build-mac \
@@ -259,3 +323,7 @@ cp build-mac/Release/libGameAnalytics.a GameAnalytics/Source/ThirdParty/GA-SDK-C
 ```
 
 Linux uses clang with libc++ (`python setup.py --platform linux_x64 --compiler clang --cfg Release --build`) and Windows the MSVC 2022 toolset with the dynamic runtime (`python setup.py --platform win64 --cfg Release --build`), matching what Unreal links against.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
